@@ -1,10 +1,10 @@
-import { Capabilities } from './components/Capabilities.tsx'
 import { Footer } from './components/Footer.tsx'
 import { Hero } from './components/Hero.tsx'
 import { Marquee } from './components/Marquee.tsx'
 import { Nav } from './components/Nav.tsx'
 import { Process } from './components/Process.tsx'
-import { Showcase } from './components/Showcase.tsx'
+import { Services } from './components/Services.tsx'
+import { Trust } from './components/Trust.tsx'
 
 export default function App() {
   return (
@@ -16,9 +16,9 @@ export default function App() {
       <main>
         <Hero />
         <Marquee />
-        <Showcase />
-        <Capabilities />
+        <Services />
         <Process />
+        <Trust />
       </main>
       <Footer />
     </>

@@ -33,16 +33,17 @@
         --space-2: 8px;
         --space-3: 12px;
         --space-4: 16px;
-        --space-5: 22px;
-        --space-6: 28px;
-        --space-7: 40px;
-        --space-8: 64px;
-        --space-9: 96px;
+        --space-5: 24px;
+        --space-6: 40px;
+        --space-7: 64px;
+        --space-8: 96px;
         --pad: clamp(20px, 3vw, 40px);
         --nav: 64px;
         --radius-none: 0;
-        --radius-btn: 2px;
-        --radius-device: 28px;
+        --radius-btn: 6px;
+        --radius-panel: 12px;
+        --radius-device: 16px;
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
         --text: var(--cream);
         --muted: var(--sage);
         --bg: var(--ink);
@@ -98,7 +99,7 @@
         background: var(--ink);
         border-bottom: 1px solid var(--line);
       }
-      .guide-nav strong { letter-spacing: -0.03em; font-weight: 500; }
+      .guide-nav strong { letter-spacing: -0.02em; font-weight: 500; }
       .guide-nav span { color: var(--sage); font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
       .guide-nav nav { display: flex; flex-wrap: wrap; gap: 14px 18px; margin-left: auto; }
       .guide-nav a { color: var(--sage); text-decoration: none; font-size: 14px; }
@@ -115,7 +116,7 @@
       }
       .block h2, .hero-sample h1 {
         font-weight: 500;
-        letter-spacing: -0.03em;
+        letter-spacing: -0.02em;
         line-height: 0.94;
       }
       .block h2 { font-size: clamp(2.2rem, 5vw, 3.4rem); max-width: 16ch; }
@@ -139,11 +140,11 @@
       .display {
         font-size: clamp(2.4rem, 6vw, 4.4rem);
         font-weight: 500;
-        letter-spacing: -0.03em;
+        letter-spacing: -0.02em;
         line-height: 0.94;
       }
-      .title { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 500; letter-spacing: -0.03em; }
-      .body { font-size: 17px; max-width: 52ch; }
+      .title { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 500; letter-spacing: -0.02em; }
+      .body { font-size: 15px; line-height: 1.55; max-width: 62ch; }
       .mono {
         font-family: var(--mono);
         font-size: 12px;
@@ -242,11 +243,12 @@
         gap: 8px;
         padding: 22px;
         border: 1px solid var(--stroke);
+        border-radius: var(--radius-panel);
         background: var(--bg);
       }
       .surface[data-surface="dark"] .card { background: var(--inset); }
       .surface[data-surface="light"] .card { background: var(--cream-warm); }
-      .card h4 { font-size: 1.35rem; font-weight: 500; letter-spacing: -0.03em; }
+      .card h4 { font-size: 1.35rem; font-weight: 500; letter-spacing: -0.02em; }
       .card p { color: var(--muted); max-width: 36ch; }
       .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
       .status::before { content: ""; width: 6px; height: 6px; background: var(--sage); }
@@ -282,7 +284,7 @@
         justify-content: space-between;
       }
       .example .meta { color: var(--forest-soft); }
-      .example strong { display: block; margin-top: 18px; font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 500; letter-spacing: -0.03em; line-height: 0.95; max-width: 12ch; }
+      .example strong { display: block; margin-top: 18px; font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 500; letter-spacing: -0.02em; line-height: 0.95; max-width: 12ch; }
       .metrics { display: grid; margin-top: 36px; border-top: 1px solid var(--line); }
       .metrics div { padding: 16px 0; border-bottom: 1px solid var(--line); }
       .metrics dt { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--lime); }
@@ -320,17 +322,17 @@
 
     <section class="block" id="purpose">
       <p class="kicker">01 — Direction</p>
-      <h2>Consult, build, deploy.</h2>
+      <h2>Consult, build, support.</h2>
       <p class="lede">
-        Mahber Studio is a team of developers and other professionals. They consult
-        businesses, startups, and individuals on what software they need, then they
-        build it and deploy it. The product belongs to the client. It is not a
-        subscription product.
+        Mahber Studio is a software company. It builds websites and landing pages,
+        dashboards, mobile apps, and Telegram bots. A consultation maps the work,
+        the build includes a feedback period, and tech support follows launch.
+        A preview illustrates a product and carries a caption. It is not an unlabeled sample app.
       </p>
       <p class="lede">
-        This file is a preview of the system already on the site: ink ground, cream
-        panels, lime action, hairline rules, Space Grotesk, and IBM Plex Mono.
-        The live pages are unchanged.
+        The page stays on the dark green ground: ink, forest, sage, and lime.
+        Cream is only the inside of a light client screen. Hairline panels, Space Grotesk,
+        and IBM Plex Mono stay. Motion eases out on cubic-bezier(0.22, 1, 0.36, 1).
       </p>
     </section>
 
@@ -362,22 +364,22 @@
       <p class="kicker">03 — Type</p>
       <h2>Grotesk for the sentence. Mono for the label.</h2>
       <p class="lede">
-        Headlines are Space Grotesk 500, tracking -0.03em, line-height 0.94.
+        Headlines are Space Grotesk 500, tracking -0.02em, line-height 0.94.
         Labels, indexes, and eyebrows are IBM Plex Mono, 11–12px, uppercase,
         tracking 0.08em. ማህበር stays in Noto Sans Ethiopic and is not set in the mono style.
       </p>
       <div class="type-list">
         <div class="type-row">
           <span class="mono">Display</span>
-          <p class="display">We consult on the software.</p>
+          <p class="display">Let’s Build Together.</p>
         </div>
         <div class="type-row">
           <span class="mono">Title</span>
-          <p class="title">Then we build it and deploy it.</p>
+          <p class="title">Consult, build, then support.</p>
         </div>
         <div class="type-row">
-          <span class="mono">Body · 17px</span>
-          <p class="body">Developers and other professionals, working with businesses, startups, and individuals.</p>
+          <span class="mono">Body · 15px</span>
+          <p class="body">Websites, dashboards, mobile apps, and Telegram bots, mapped in a consultation first.</p>
         </div>
         <div class="type-row">
           <span class="mono">Label</span>
@@ -392,19 +394,19 @@
 
     <section class="block" id="space">
       <p class="kicker">04 — Space and radius</p>
-      <h2>A short scale. Almost no rounding.</h2>
+      <h2>A short scale. Modest corners.</h2>
       <p class="lede">
-        Spacing steps are 4, 8, 12, 16, 22, 28, 40, 64, and 96. Page padding is
-        clamp(20px, 3vw, 40px). The nav is 64px. Buttons are 2px. Inputs and
-        frames are square. 28px is reserved for a phone bezel, not for cards.
+        Spacing steps are 4, 8, 12, 16, 24, 40, 64, and 96. Page padding is
+        clamp(20px, 3vw, 40px). The nav is 64px. Controls are 6px, panels are 12px,
+        and the phone frame is 16px. Nothing is rounder. Hover moves in about 150ms.
+        Reveals use cubic-bezier(0.22, 1, 0.36, 1) over about 400ms. Inputs stay square underlines.
       </p>
       <div class="space-list">
         <div class="space-row"><b>4</b><div class="bar" style="width:4px"></div></div>
         <div class="space-row"><b>8</b><div class="bar" style="width:8px"></div></div>
         <div class="space-row"><b>12</b><div class="bar" style="width:12px"></div></div>
         <div class="space-row"><b>16</b><div class="bar" style="width:16px"></div></div>
-        <div class="space-row"><b>22</b><div class="bar" style="width:22px"></div></div>
-        <div class="space-row"><b>28</b><div class="bar" style="width:28px"></div></div>
+        <div class="space-row"><b>24</b><div class="bar" style="width:24px"></div></div>
         <div class="space-row"><b>40</b><div class="bar" style="width:40px"></div></div>
         <div class="space-row"><b>64</b><div class="bar" style="width:64px"></div></div>
         <div class="space-row"><b>96</b><div class="bar" style="width:96px"></div></div>
@@ -435,7 +437,7 @@
             <article class="card">
               <p class="status status-live">Live</p>
               <h4>Client website</h4>
-              <p>Consulted, built, and deployed for them. Their site, on their domain.</p>
+              <p>An example site, with a caption that says what the control changes.</p>
             </article>
             <p class="status status-hold">Hold</p>
           </div>
@@ -456,7 +458,7 @@
             <article class="card">
               <p class="status status-live">Live</p>
               <h4>Client website</h4>
-              <p>Consulted, built, and deployed for them. Their site, on their domain.</p>
+              <p>An example site, with a caption that says what the control changes.</p>
             </article>
             <p class="status status-hold">Hold</p>
           </div>
@@ -469,11 +471,9 @@
         <div class="hero-grid">
           <div>
             <p class="kicker">Mahber Studio</p>
-            <h1>We consult on the software. Then we build it and deploy it.</h1>
+            <h1>Digital ideas. Thoughtfully built.</h1>
             <p class="hero-deck">
-              Developers and other professionals. We work with businesses, startups,
-              and individuals: first on what should exist, then on building it and
-              putting it live. The product belongs to them.
+              Mahber Studio is a software and digital product studio. We help businesses bring ideas to life through thoughtful design and technology.
             </p>
             <div class="hero-actions">
               <a class="btn" href="#contact">Start a project</a>
@@ -481,26 +481,26 @@
             </div>
           </div>
           <aside class="example">
-            <p class="meta">Example · deployed</p>
+            <p class="meta">Example · website</p>
             <div>
-              <strong>A client website.</strong>
-              <p style="margin-top:12px; max-width:28ch;">Built for them and put on their domain. The product is theirs.</p>
+              <strong>A sample landing page.</strong>
+              <p style="margin-top:12px; max-width:28ch;">Switch the page. The caption says what changed.</p>
             </div>
-            <p class="meta">Client property</p>
+            <p class="meta">Caption under the frame</p>
           </aside>
         </div>
         <dl class="metrics">
           <div>
             <dt>01</dt>
-            <dd>Consult — what the software should be</dd>
+            <dd>Map the work</dd>
           </div>
           <div>
             <dt>02</dt>
-            <dd>Build — the product itself</dd>
+            <dd>Build, then review</dd>
           </div>
           <div>
             <dt>03</dt>
-            <dd>Deploy — live, in their hands</dd>
+            <dd>Support after launch</dd>
           </div>
         </dl>
         <p class="note">Sample hero. The live page uses this copy.</p>

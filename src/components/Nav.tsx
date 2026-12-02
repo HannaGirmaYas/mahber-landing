@@ -46,7 +46,7 @@ export function Nav() {
           <span>{zone}</span>
         </p>
         <a ref={cta} className="btn nav-cta" href="#contact">
-          Start a consultation
+          Start a Project
         </a>
         <button
           type="button"
@@ -73,7 +73,7 @@ export function Nav() {
           </time>
         </p>
         <a ref={menuCta} className="btn" href="#contact" onClick={() => setOpen(false)}>
-          Start a consultation
+          Start a Project
         </a>
       </div>
     </>

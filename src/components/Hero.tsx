@@ -12,34 +12,25 @@ export function Hero() {
     const scope = root.current
     if (!scope || reducedMotion()) return
 
-    const targets = () => scope.querySelectorAll<HTMLElement>('.line-inner, .hero-reveal')
     const ctx = gsap.context(() => {
-      gsap.from('.line-inner', {
-        yPercent: 110,
-        duration: 1.05,
-        stagger: 0.08,
+      gsap.from('.hero-copy h1, .hero-copy p, .hero-actions', {
+        y: 28,
+        opacity: 0,
+        duration: 1,
+        stagger: 0.12,
         ease: 'power3.out',
-        overwrite: 'auto',
-      })
-      gsap.from('.hero-reveal', {
-        y: 16,
-        autoAlpha: 0,
-        duration: 0.8,
-        stagger: 0.06,
-        delay: 0.22,
-        ease: 'power2.out',
-        overwrite: 'auto',
+        delay: 0.3,
       })
     }, scope)
 
     const failsafe = window.setTimeout(() => {
-      gsap.killTweensOf(targets())
-      targets().forEach((node) => {
+      scope.querySelectorAll<HTMLElement>('.hero-copy h1, .hero-copy p, .hero-actions').forEach((node) => {
+        if (Number(gsap.getProperty(node, 'opacity')) > 0.05) return
+        gsap.killTweensOf(node)
         node.style.removeProperty('transform')
         node.style.removeProperty('opacity')
-        node.style.removeProperty('visibility')
       })
-    }, 1800)
+    }, 2200)
 
     return () => {
       window.clearTimeout(failsafe)
@@ -49,46 +40,26 @@ export function Hero() {
 
   return (
     <section className="hero" id="top" ref={root}>
-      <div className="hero-top">
+      <div className="hero-stage">
+        <GridField />
         <div className="hero-copy">
-          <p className="kicker hero-reveal">Custom software</p>
           <h1>
-            <span className="line">
-              <span className="line-inner">Let’s Build</span>
-            </span>
-            <span className="line">
-              <span className="line-inner">Together.</span>
-            </span>
+            Digital ideas. <span>Thoughtfully built.</span>
           </h1>
-          <p className="hero-deck hero-reveal">
-            Mahber means we gather, and we stay. We consult, build, and deploy with you, and we
-            won’t leave you hanging once it is live. The product is yours.
+          <p>
+            We are Mahber Studio, a software and digital product studio helping businesses bring ideas to life through thoughtful design and technology.
           </p>
-          <div className="hero-actions hero-reveal">
-            <a ref={cta} className="btn" href="#contact">
-              Start a consultation
+          <div className="hero-actions">
+            <a ref={cta} className="btn pri" href="#contact">
+              Start a project
             </a>
-            <a className="text-link" href="#work">
-              See the work
+            <a className="btn" href="#services">
+              Explore what we do
             </a>
           </div>
         </div>
-        <GridField />
+        <p className="hero-meta">scroll to explode · hover a module</p>
       </div>
-      <dl className="metrics hero-reveal">
-        <div>
-          <dt>01</dt>
-          <dd>Consult on the real work</dd>
-        </div>
-        <div>
-          <dt>02</dt>
-          <dd>Build software for it</dd>
-        </div>
-        <div>
-          <dt>03</dt>
-          <dd>Deploy it. You own it.</dd>
-        </div>
-      </dl>
     </section>
   )
 }

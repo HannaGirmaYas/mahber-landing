@@ -13,7 +13,7 @@ export function Footer() {
     const name = String(data.get('name') ?? '').trim()
     const email = String(data.get('email') ?? '').trim()
     const brief = String(data.get('brief') ?? '').trim()
-    const subject = encodeURIComponent('A consultation with Mahber Studio')
+    const subject = encodeURIComponent('A project with Mahber Studio')
     const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${brief}`)
     setNote('Opening your email app with this note.')
     window.location.href = `mailto:${studioEmail}?subject=${subject}&body=${body}`
@@ -23,10 +23,10 @@ export function Footer() {
     <footer className="site-footer" id="contact">
       <div className="footer-grid">
         <div>
-          <p className="kicker">Start a consultation</p>
-          <h2 id="contact-title">Tell us what you are working around.</h2>
+          <p className="kicker">Let’s build something.</p>
+          <h2 id="contact-title">Have an idea?</h2>
           <p className="lede">
-            A website, an operations tool, an app, or software that should replace a spreadsheet. We reply, talk it through with you, and say plainly what we would build.
+            Let’s make it happen. Whether you’re starting with a blank page, looking to improve an existing process or ready to bring a new digital product to life, we’d love to hear about it. Tell us what you’re working on. We’ll help you figure out where to start.
           </p>
         </div>
         <form className="footer-form" onSubmit={onSubmit} aria-labelledby="contact-title">
@@ -39,11 +39,11 @@ export function Footer() {
             <input name="email" type="email" autoComplete="email" required />
           </label>
           <label className="field">
-            <span>What you need</span>
-            <textarea name="brief" required placeholder="What should the software do?" />
+            <span>Your idea</span>
+            <textarea name="brief" required placeholder="Tell us about your business or idea." />
           </label>
           <button ref={submit} className="btn" type="submit">
-            Request a consultation
+            Start a Conversation
           </button>
           <p className="form-note" role="status">
             {note}
@@ -55,7 +55,7 @@ export function Footer() {
         <p className="ethiopic" lang="am">
           ማህበር
         </p>
-        <p>© {new Date().getFullYear()} Mahber Studio</p>
+        <p>© {new Date().getFullYear()} Mahber Studio. All rights reserved.</p>
       </div>
     </footer>
   )

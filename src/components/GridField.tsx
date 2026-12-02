@@ -1,192 +1,525 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Material, Object3D } from 'three'
+import { gsap, ScrollTrigger } from '../motion.ts'
 
 type ThreeModule = typeof import('three')
 
 function disposeTree(root: Object3D) {
+  const materials = new Set<Material>()
   root.traverse((node) => {
     const mesh = node as Object3D & {
       geometry?: { dispose: () => void }
       material?: Material | Material[]
     }
     mesh.geometry?.dispose()
-    if (Array.isArray(mesh.material)) mesh.material.forEach((item) => item.dispose())
-    else mesh.material?.dispose()
+    const list = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : []
+    list.forEach((item) => {
+      if (materials.has(item)) return
+      materials.add(item)
+      item.dispose()
+    })
   })
 }
 
 function mount(THREE: ThreeModule, host: HTMLDivElement, onFirstFrame: () => void) {
-  const renderer = new THREE.WebGLRenderer({
-    antialias: true,
-    alpha: true,
-    powerPreference: 'high-performance',
-  })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
+  const lime = '#cde66f'
+  const limeHex = 0xcde66f
+  const dark = '#0e1311'
+  const mono = '500 15px "IBM Plex Mono", ui-monospace, monospace'
+  const display = '500 38px "Space Grotesk", sans-serif'
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
   renderer.setClearColor(0x000000, 0)
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.domElement.setAttribute('aria-hidden', 'true')
   host.appendChild(renderer.domElement)
 
   const scene = new THREE.Scene()
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40)
-  camera.position.set(0, 0.15, 6.2)
-
+  scene.fog = new THREE.Fog(0x121514, 10, 26)
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100)
+  camera.position.set(0, 1.1, 10)
+  camera.lookAt(0, 0, 0)
   const rig = new THREE.Group()
   scene.add(rig)
 
-  const solid = (w: number, h: number, d: number, color: number) => {
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshBasicMaterial({ color }),
+  scene.add(new THREE.AmbientLight(0x88a398, 0.9))
+  const key = new THREE.DirectionalLight(0xffffff, 0.9)
+  key.position.set(3, 6, 6)
+  scene.add(key)
+  const glow = new THREE.PointLight(limeHex, 1.6, 14)
+  glow.position.set(0, 1, 4)
+  scene.add(glow)
+
+  const textures: InstanceType<ThreeModule['CanvasTexture']>[] = []
+
+  const live = (width: number, height: number, paint: (context: CanvasRenderingContext2D, w: number, h: number, t: number) => void) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const context = canvas.getContext('2d')
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
+    textures.push(texture)
+    return {
+      texture,
+      draw(time: number) {
+        if (!context) return
+        paint(context, width, height, time)
+        texture.needsUpdate = true
+      },
+    }
+  }
+
+  const round = (context: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, radius: number, fill: string) => {
+    context.fillStyle = fill
+    context.beginPath()
+    context.roundRect(x, y, w, h, radius)
+    context.fill()
+  }
+
+  const dash = live(1024, 640, (context, w, h, time) => {
+    context.fillStyle = dark
+    context.fillRect(0, 0, w, h)
+    context.fillStyle = '#16201c'
+    context.fillRect(0, 0, w, 52)
+    ;['#3a4d45', '#3a4d45', lime].forEach((color, index) => {
+      context.fillStyle = color
+      context.beginPath()
+      context.arc(28 + index * 22, 26, 6, 0, Math.PI * 2)
+      context.fill()
+    })
+    round(context, 300, 14, 420, 24, 4, dark)
+    context.fillStyle = '#16201c'
+    context.fillRect(0, 52, 150, h - 52)
+    for (let index = 0; index < 6; index += 1) {
+      const active = index === Math.floor(time / 2) % 6
+      round(context, 20, 84 + index * 44, active ? 110 : 80 + ((index * 17) % 30), 14, 3, active ? lime : '#2c3f37')
+    }
+    const figures = [`$${Math.trunc(48210 + time * 37).toLocaleString()}`, `${1204 + Math.trunc(time * 1.3)}`, '99.98%']
+    for (let index = 0; index < 3; index += 1) {
+      round(context, 180 + index * 272, 80, 252, 104, 6, '#16201c')
+      context.fillStyle = '#8fa29a'
+      context.font = mono
+      context.fillText(['REVENUE', 'ORDERS', 'UPTIME'][index], 198 + index * 272, 110)
+      context.fillStyle = index === 0 ? lime : '#e8efe9'
+      context.font = display
+      context.fillText(figures[index], 198 + index * 272, 160)
+    }
+    round(context, 180, 208, 520, 380, 6, '#16201c')
+    for (let index = 0; index < 16; index += 1) {
+      const amount = 0.25 + 0.75 * (Math.sin(time * 1.4 + index * 0.6) * 0.5 + 0.5)
+      round(context, 206 + index * 30, 560 - amount * 300, 18, amount * 300, 2, index === Math.floor(time * 3) % 16 ? lime : '#35574a')
+    }
+    round(context, 724, 208, 276, 380, 6, '#16201c')
+    context.strokeStyle = lime
+    context.lineWidth = 3
+    context.beginPath()
+    for (let index = 0; index <= 40; index += 1) {
+      const px = 744 + index * 5.6
+      const py = 330 + Math.sin(index * 0.35 + time * 1.5) * 40 + Math.sin(index * 0.9 + time) * 14
+      if (index) context.lineTo(px, py)
+      else context.moveTo(px, py)
+    }
+    context.stroke()
+    for (let index = 0; index < 4; index += 1) {
+      round(context, 744, 430 + index * 34, 150 + ((index * 53 + time * 20) % 80), 10, 3, '#2c3f37')
+    }
+  })
+
+  const phone = live(400, 800, (context, w, h, time) => {
+    context.fillStyle = dark
+    context.fillRect(0, 0, w, h)
+    round(context, 150, 18, 100, 22, 11, '#000')
+    context.fillStyle = '#e8efe9'
+    context.font = '500 30px "Space Grotesk", sans-serif'
+    context.textAlign = 'left'
+    context.fillText('Today', 28, 96)
+    context.lineWidth = 14
+    context.strokeStyle = '#26332e'
+    context.beginPath()
+    context.arc(200, 230, 70, 0, Math.PI * 2)
+    context.stroke()
+    context.strokeStyle = lime
+    context.beginPath()
+    context.arc(200, 230, 70, -1.57, -1.57 + Math.PI * 2 * (0.5 + 0.45 * Math.sin(time * 0.8)))
+    context.stroke()
+    context.fillStyle = '#e8efe9'
+    context.font = '500 28px "IBM Plex Mono", ui-monospace, monospace'
+    context.textAlign = 'center'
+    context.fillText(`${Math.round(50 + 45 * Math.sin(time * 0.8))}%`, 200, 240)
+    context.textAlign = 'left'
+    for (let index = 0; index < 4; index += 1) {
+      round(context, 28, 350 + index * 72, 344, 58, 8, '#16201c')
+      round(context, 44, 368 + index * 72, 22, 22, 11, index === Math.floor(time / 1.5) % 4 ? lime : '#2c3f37')
+      round(context, 80, 370 + index * 72, 150 - index * 14, 10, 3, '#e8efe9')
+      round(context, 80, 390 + index * 72, 100, 8, 3, '#35574a')
+    }
+    round(context, 28, 680, 344, 64, 10, lime)
+    context.fillStyle = '#121514'
+    context.font = '500 20px "Space Grotesk", sans-serif'
+    context.textAlign = 'center'
+    context.fillText('Confirm booking', 200, 720)
+    context.textAlign = 'left'
+  })
+
+  const bot = live(640, 378, (context, w, h, time) => {
+    context.fillStyle = dark
+    context.fillRect(0, 0, w, h)
+    context.fillStyle = '#16201c'
+    context.fillRect(0, 0, w, 56)
+    context.fillStyle = lime
+    context.beginPath()
+    context.arc(36, 28, 14, 0, Math.PI * 2)
+    context.fill()
+    context.fillStyle = '#e8efe9'
+    context.font = '500 18px "Space Grotesk", sans-serif'
+    context.textAlign = 'left'
+    context.fillText('Mahber Bot', 62, 34)
+    const cycle = time % 8
+    round(context, 330, 76, 280, 46, 10, '#2c3f37')
+    context.fillStyle = '#e8efe9'
+    context.font = '16px "Space Grotesk", sans-serif'
+    context.fillText('Book a table for two', 348, 105)
+    if (cycle > 1) {
+      round(context, 30, 142, 340, 46, 10, '#16201c')
+      context.fillStyle = '#e8efe9'
+      context.fillText('Sure. What time works?', 48, 171)
+    }
+    if (cycle > 2.5) {
+      round(context, 440, 208, 170, 46, 10, '#2c3f37')
+      context.fillStyle = '#e8efe9'
+      context.fillText('7:30 tonight', 458, 237)
+    }
+    if (cycle > 4) {
+      round(context, 30, 274, 400, 64, 10, '#16201c')
+      context.fillStyle = lime
+      context.fillText('Confirmed', 48, 302)
+      context.fillStyle = '#8fa29a'
+      context.fillText('Table 4 · 7:30 PM', 48, 324)
+    } else if ((cycle > 1 && cycle <= 2.5) || (cycle > 2.5 && cycle <= 4)) {
+      round(context, 30, 274, 84, 40, 10, '#16201c')
+      for (let index = 0; index < 3; index += 1) {
+        context.fillStyle = Math.floor(time * 4) % 3 === index ? lime : '#35574a'
+        context.beginPath()
+        context.arc(54 + index * 18, 294, 4, 0, Math.PI * 2)
+        context.fill()
+      }
+    }
+  })
+
+  const faceBox = (width: number, height: number, depth: number, screen: { texture: InstanceType<ThreeModule['CanvasTexture']> }) => {
+    const side = new THREE.MeshStandardMaterial({ color: 0x223630, roughness: 0.55, metalness: 0.3 })
+    const front = new THREE.MeshBasicMaterial({ map: screen.texture })
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), [side, side, side, side, front, side])
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(mesh.geometry),
+      new THREE.LineBasicMaterial({ color: limeHex, transparent: true, opacity: 0.35 }),
     )
+    mesh.add(edges)
     return mesh
   }
 
-  const outline = (w: number, h: number, d: number, color: number) => {
-    const box = new THREE.BoxGeometry(w, h, d)
-    const lines = new THREE.LineSegments(
-      new THREE.EdgesGeometry(box),
-      new THREE.LineBasicMaterial({ color }),
+  const placePiece = (
+    mesh: InstanceType<ThreeModule['Mesh']>,
+    position: [number, number, number],
+    rotation: [number, number, number],
+  ) => {
+    const group = new THREE.Group()
+    group.add(mesh)
+    group.position.set(position[0], position[1], position[2])
+    group.rotation.set(rotation[0], rotation[1], rotation[2])
+    group.userData.mesh = mesh
+    rig.add(group)
+    return group
+  }
+
+  const site = placePiece(faceBox(4.8, 3, 0.14, dash), [-0.5, 0.5, 0], [0.04, -0.3, 0.02])
+  const handset = placePiece(faceBox(1.3, 2.6, 0.12, phone), [2.75, -0.1, 1.3], [0.05, -0.5, -0.04])
+  const chat = placePiece(faceBox(2.4, 1.42, 0.1, bot), [-2.1, -1.55, 1.9], [-0.04, 0.32, 0.03])
+  const pieces = [site, handset, chat]
+
+  const floor = new THREE.GridHelper(40, 40, 0x2f4a40, 0x1c2824)
+  floor.position.y = -2.6
+  scene.add(floor)
+  const wall = new THREE.GridHelper(40, 40, 0x1f2d27, 0x18221e)
+  wall.rotation.x = Math.PI / 2
+  wall.position.z = -6
+  scene.add(wall)
+
+  const count = 260
+  const pointPositions = new Float32Array(count * 3)
+  for (let index = 0; index < count; index += 1) {
+    pointPositions[index * 3] = (Math.random() - 0.5) * 16
+    pointPositions[index * 3 + 1] = (Math.random() - 0.5) * 8
+    pointPositions[index * 3 + 2] = (Math.random() - 0.5) * 10 - 1
+  }
+  const pointGeometry = new THREE.BufferGeometry()
+  pointGeometry.setAttribute('position', new THREE.BufferAttribute(pointPositions, 3))
+  const pointMaterial = new THREE.PointsMaterial({ color: limeHex, size: 0.035, transparent: true, opacity: 0.55 })
+  const points = new THREE.Points(pointGeometry, pointMaterial)
+  rig.add(points)
+
+  const shards = [0, 1, 2, 3, 4, 5].map((index) => {
+    const geometry = index % 2 ? new THREE.OctahedronGeometry(0.16) : new THREE.BoxGeometry(0.24, 0.24, 0.24)
+    const shard = new THREE.Mesh(
+      geometry,
+      new THREE.MeshBasicMaterial({ color: limeHex, wireframe: true, transparent: true, opacity: 0.8 }),
     )
-    box.dispose()
-    return lines
-  }
-
-  const grid = new THREE.GridHelper(8.5, 18, 0x2a4f40, 0x24362c)
-  grid.position.y = -1.45
-  const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material]
-  gridMaterials.forEach((material) => {
-    material.transparent = true
-    material.opacity = 0.55
+    shard.userData = { radius: 3.4 + index * 0.35, speed: 0.25 + index * 0.07, phase: index * 1.1, y: -1 + index * 0.5 }
+    rig.add(shard)
+    return shard
   })
-  rig.add(grid)
 
-  const sheet = new THREE.PlaneGeometry(4.4, 2.5, 14, 8)
-  const wire = new THREE.LineSegments(
-    new THREE.WireframeGeometry(sheet),
-    new THREE.LineBasicMaterial({ color: 0xb8c9b8, transparent: true, opacity: 0.16 }),
-  )
-  sheet.dispose()
-  wire.position.set(0, 0.2, -0.9)
-  rig.add(wire)
-
-  const device = new THREE.Group()
-  device.add(solid(2.55, 1.55, 0.14, 0x1b3a2f))
-  device.add(outline(2.55, 1.55, 0.14, 0xd4e0d4))
-  const screen = solid(2.16, 1.08, 0.02, 0x101614)
-  screen.position.set(0, 0.1, 0.08)
-  device.add(screen)
-  const caret = solid(0.42, 0.035, 0.025, 0xc8e86a)
-  caret.position.set(-0.68, 0.32, 0.1)
-  device.add(caret)
-  for (let index = 0; index < 5; index += 1) {
-    const key = solid(0.26, 0.07, 0.03, index === 2 ? 0xc8e86a : 0x2a4f40)
-    key.position.set(-0.84 + index * 0.42, -0.58, 0.09)
-    device.add(key)
-  }
-  device.rotation.set(-0.58, 0.62, 0.06)
-  device.position.set(-0.2, 0.05, 0)
-  rig.add(device)
-
-  const module = new THREE.Group()
-  module.add(solid(0.62, 0.86, 0.12, 0x132820))
-  module.add(outline(0.62, 0.86, 0.12, 0xb8c9b8))
-  const lamp = solid(0.08, 0.08, 0.03, 0xc8e86a)
-  lamp.position.set(0, 0.24, 0.08)
-  module.add(lamp)
-  module.position.set(1.15, -0.42, 0.15)
-  module.rotation.set(-0.4, 0.38, 0.08)
-  rig.add(module)
-
-  const deviceBaseY = device.position.y
-  const deviceRotY = device.rotation.y
-  const deviceRotZ = device.rotation.z
-  const moduleBase = module.position.clone()
-  const moduleRotY = module.rotation.y
-  const moduleRotZ = module.rotation.z
-
-  const resize = () => {
+  const layout = () => {
     const width = host.clientWidth
     const height = host.clientHeight
     if (!width || !height) return
     renderer.setSize(width, height, false)
     camera.aspect = width / height
+    const aspect = width / height
+    if (aspect > 1.15) {
+      rig.position.set(1.4, 0.35, 0)
+      rig.scale.setScalar(Math.min(0.9, aspect / 1.8))
+    } else {
+      rig.position.set(0, 1.5, -1)
+      rig.scale.setScalar(0.6)
+    }
     camera.updateProjectionMatrix()
   }
-  resize()
-  const observer = new ResizeObserver(resize)
+  layout()
+  const observer = new ResizeObserver(layout)
   observer.observe(host)
 
-  let tiltX = 0
-  let tiltY = 0
-  let impulseX = 0
-  let impulseY = 0
-  let lastX = 0
-  let lastY = 0
+  const tags = {
+    site: host.querySelector<HTMLElement>('[data-k="site"]'),
+    phone: host.querySelector<HTMLElement>('[data-k="phone"]'),
+    bot: host.querySelector<HTMLElement>('[data-k="bot"]'),
+  }
+  const anchors: Array<[InstanceType<ThreeModule['Group']>, [number, number, number], HTMLElement | null]> = [
+    [site, [-1.2, 1.85, 0.1], tags.site],
+    [handset, [0.3, 1.55, 0.1], tags.phone],
+    [chat, [-0.9, -0.85, 0.1], tags.bot],
+  ]
+  const projected = new THREE.Vector3()
+  const placeTags = () => {
+    const width = host.clientWidth
+    const height = host.clientHeight
+    if (!width || !height) return
+    anchors.forEach(([group, offset, tag]) => {
+      if (!tag) return
+      const mesh = group.userData.mesh as InstanceType<ThreeModule['Mesh']>
+      projected.set(offset[0], offset[1], offset[2])
+      mesh.localToWorld(projected)
+      projected.project(camera)
+      const x = Math.min(Math.max((projected.x * 0.5 + 0.5) * width, 12), width - 132)
+      const y = Math.min(Math.max((-projected.y * 0.5 + 0.5) * height, 36), height - 12)
+      tag.style.transform = `translate(${x}px, ${y}px) translate(-4px, -100%)`
+    })
+  }
+
+  pieces.forEach((group, index) => {
+    const mesh = group.userData.mesh as InstanceType<ThreeModule['Object3D']>
+    gsap.from(group.position, {
+      x: group.position.x + (index ? 4 : -5),
+      y: group.position.y + 3,
+      z: group.position.z - 6,
+      duration: 2,
+      ease: 'expo.out',
+      delay: 0.15 + index * 0.22,
+    })
+    gsap.from(group.rotation, {
+      y: group.rotation.y + (index % 2 ? -1.6 : 1.6),
+      x: group.rotation.x + 0.8,
+      duration: 2.2,
+      ease: 'expo.out',
+      delay: 0.15 + index * 0.22,
+    })
+    gsap.from(group.scale, {
+      x: 0.01,
+      y: 0.01,
+      z: 0.01,
+      duration: 1.6,
+      ease: 'back.out(1.4)',
+      delay: 0.15 + index * 0.22,
+    })
+    gsap.to(mesh.position, {
+      y: 0.12 + index * 0.04,
+      duration: 3 + index * 0.7,
+      yoyo: true,
+      repeat: -1,
+      ease: 'sine.inOut',
+      delay: 2.4,
+    })
+  })
+  gsap.from(pointMaterial, { opacity: 0, duration: 2, delay: 0.6 })
+  const tagNodes = anchors.map((entry) => entry[2]).filter((tag): tag is HTMLElement => Boolean(tag))
+  gsap.to(tagNodes, { opacity: 1, duration: 0.8, stagger: 0.2, delay: 2 })
+
+  const tiltY = gsap.quickTo(rig.rotation, 'y', { duration: 1.2, ease: 'power3' })
+  const tiltX = gsap.quickTo(rig.rotation, 'x', { duration: 1.2, ease: 'power3' })
+  const glowX = gsap.quickTo(glow.position, 'x', { duration: 0.8, ease: 'power3' })
+  const glowY = gsap.quickTo(glow.position, 'y', { duration: 0.8, ease: 'power3' })
+
+  const raycaster = new THREE.Raycaster()
+  const pointer = new THREE.Vector2()
+  const meshes = pieces.map((group) => group.userData.mesh as InstanceType<ThreeModule['Mesh']>)
+  const keys = ['site', 'phone', 'bot'] as const
+  let hot = -1
+  const hero = host.closest('.hero')
+  const copyEl = hero?.querySelector<HTMLElement>('.hero-copy') ?? null
+  const metaEl = hero?.querySelector<HTMLElement>('.hero-meta') ?? null
   const onMove = (event: PointerEvent) => {
+    const bounds = host.getBoundingClientRect()
+    if (!bounds.width || !bounds.height) return
+    const inside =
+      event.clientX >= bounds.left &&
+      event.clientX <= bounds.right &&
+      event.clientY >= bounds.top &&
+      event.clientY <= bounds.bottom
+    const mx = (event.clientX - bounds.left) / bounds.width - 0.5
+    const my = (event.clientY - bounds.top) / bounds.height - 0.5
+    tiltY(inside ? mx * 0.5 : 0)
+    tiltX(inside ? my * 0.2 : 0)
+    glowX(inside ? mx * 8 : 0)
+    glowY(inside ? 1 - my * 4 : 1)
+
     const rect = host.getBoundingClientRect()
-    if (!rect.width || !rect.height) return
-    const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1
-    const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1
-    const vx = nx - lastX
-    const vy = ny - lastY
-    lastX = nx
-    lastY = ny
-    if (Math.abs(nx) > 1.4 || Math.abs(ny) > 1.4) return
-    tiltY = nx * 0.52
-    tiltX = -ny * 0.3
-    impulseY = Math.max(-0.55, Math.min(0.55, impulseY + vx * 1.6))
-    impulseX = Math.max(-0.4, Math.min(0.4, impulseX - vy * 1.6))
+    const over =
+      rect.width > 0 &&
+      rect.height > 0 &&
+      event.clientX >= rect.left &&
+      event.clientX <= rect.right &&
+      event.clientY >= rect.top &&
+      event.clientY <= rect.bottom
+    const next = (() => {
+      if (!over) return -1
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+      raycaster.setFromCamera(pointer, camera)
+      const hit = raycaster.intersectObjects(meshes, false)[0]
+      return hit ? meshes.indexOf(hit.object as InstanceType<ThreeModule['Mesh']>) : -1
+    })()
+    if (next === hot) return
+    hot = next
+    host.style.cursor = hot < 0 ? '' : 'pointer'
+    meshes.forEach((mesh, index) => {
+      const on = index === hot
+      const scale = on ? 1.07 : 1
+      gsap.to(mesh.scale, { x: scale, y: scale, z: scale, duration: 0.5, ease: 'power3.out', overwrite: 'auto' })
+      const edge = mesh.children[0] as InstanceType<ThreeModule['LineSegments']>
+      gsap.to(edge.material, { opacity: on ? 1 : 0.35, duration: 0.4, overwrite: 'auto' })
+      const tag = tags[keys[index]]
+      if (tag) tag.style.borderColor = on ? lime : ''
+    })
   }
   window.addEventListener('pointermove', onMove)
+
+  let explode = 0
+  let onVisibility = () => {}
+  let intersection: IntersectionObserver | null = null
+  const scrollTrigger = ScrollTrigger.create({
+    trigger: hero ?? host,
+    start: 'top top',
+    end: 'bottom bottom',
+    scrub: 0.6,
+    onUpdate: (self) => {
+      explode = self.progress
+    },
+  })
 
   let stopped = false
   let active = true
   let raf = 0
+  let lastPaint = 0
   const clock = new THREE.Clock()
+  const spreadX = [-1.3, 1.9, -1.1]
+  const spreadZ = [-2, 1.4, 1.8]
+  const spreadYaw = [0.5, -0.4, 0.5]
   const draw = () => {
-    const t = clock.getElapsedTime()
-    impulseX *= 0.97
-    impulseY *= 0.97
-    const nextX = tiltX + impulseX + Math.sin(t * 0.42) * 0.06
-    const nextY = tiltY + impulseY + Math.cos(t * 0.31) * 0.08
-    rig.rotation.x += (nextX - rig.rotation.x) * 0.035
-    rig.rotation.y += (nextY - rig.rotation.y) * 0.035
-
-    device.position.y = deviceBaseY + Math.sin(t * 0.72) * 0.075
-    device.rotation.y = deviceRotY + Math.sin(t * 0.27) * 0.07
-    device.rotation.z = deviceRotZ + Math.sin(t * 0.48) * 0.04
-
-    module.position.y = moduleBase.y + Math.cos(t * 0.58) * 0.1
-    module.position.x = moduleBase.x + Math.sin(t * 0.36) * 0.055
-    module.rotation.y = moduleRotY + Math.sin(t * 0.33) * 0.09
-    module.rotation.z = moduleRotZ + Math.cos(t * 0.51) * 0.05
-
-    wire.position.y = 0.2 + Math.sin(t * 0.24) * 0.04
+    const time = clock.getElapsedTime()
+    if (time - lastPaint > 1 / 24) {
+      dash.draw(time)
+      phone.draw(time)
+      bot.draw(time)
+      lastPaint = time
+    }
+    shards.forEach((shard) => {
+      const spin = shard.userData as { radius: number; speed: number; phase: number; y: number }
+      const angle = time * spin.speed + spin.phase
+      shard.position.set(Math.cos(angle) * spin.radius - 0.5, spin.y + Math.sin(angle * 2) * 0.25, Math.sin(angle) * spin.radius * 0.6)
+      shard.rotation.x = time * 0.6
+      shard.rotation.y = time * 0.8
+      shard.position.x *= 1 + explode * 0.5
+      shard.position.z *= 1 + explode * 0.5
+    })
+    points.rotation.y = time * 0.02
+    floor.position.z = (time * 0.3) % 1
+    pieces.forEach((group, index) => {
+      const mesh = group.userData.mesh as InstanceType<ThreeModule['Mesh']>
+      mesh.position.x = spreadX[index] * explode
+      mesh.position.z = spreadZ[index] * explode
+      mesh.rotation.y = spreadYaw[index] * explode * 0.6
+    })
+    camera.position.z = 10 + explode * 2.2
+    floor.position.y = -2.6 - explode * 0.6
+    const fade = Math.max(0, 1 - explode * 1.6)
+    if (copyEl) {
+      copyEl.style.opacity = String(fade)
+      copyEl.style.pointerEvents = explode > 0.5 ? 'none' : ''
+    }
+    if (metaEl) metaEl.style.opacity = String(fade)
+    placeTags()
     renderer.render(scene, camera)
   }
+
+  const release = () => {
+    stopped = true
+    active = false
+    cancelAnimationFrame(raf)
+    scrollTrigger.kill()
+    observer.disconnect()
+    window.removeEventListener('pointermove', onMove)
+    document.removeEventListener('visibilitychange', onVisibility)
+    intersection?.disconnect()
+    pieces.forEach((group) => {
+      const mesh = group.userData.mesh as InstanceType<ThreeModule['Object3D']>
+      gsap.killTweensOf([group.position, group.rotation, group.scale, mesh.position, mesh.scale])
+      const edge = mesh.children[0] as InstanceType<ThreeModule['LineSegments']> | undefined
+      if (edge) gsap.killTweensOf(edge.material)
+    })
+    gsap.killTweensOf([pointMaterial, rig.rotation, glow.position, tagNodes])
+    if (copyEl) {
+      copyEl.style.opacity = ''
+      copyEl.style.pointerEvents = ''
+    }
+    if (metaEl) metaEl.style.opacity = ''
+    textures.forEach((texture) => texture.dispose())
+    disposeTree(scene)
+    renderer.dispose()
+    renderer.forceContextLoss()
+    renderer.domElement.remove()
+  }
+
   try {
+    dash.draw(0)
+    phone.draw(0)
+    bot.draw(0)
     draw()
     onFirstFrame()
   } catch {
-    return () => {
-      stopped = true
-      observer.disconnect()
-      window.removeEventListener('pointermove', onMove)
-      disposeTree(scene)
-      renderer.dispose()
-      renderer.forceContextLoss()
-      renderer.domElement.remove()
-    }
+    release()
+    return () => {}
   }
+
   const loop = () => {
     if (stopped || !active) return
     raf = requestAnimationFrame(loop)
     draw()
   }
-  const onVis = () => {
+  const syncLoop = (show: boolean) => {
     if (stopped) return
-    const show = document.visibilityState === 'visible'
     if (!show) {
       active = false
       cancelAnimationFrame(raf)
@@ -197,21 +530,22 @@ function mount(THREE: ThreeModule, host: HTMLDivElement, onFirstFrame: () => voi
       raf = requestAnimationFrame(loop)
     }
   }
-  document.addEventListener('visibilitychange', onVis)
+  onVisibility = () => syncLoop(document.visibilityState === 'visible')
+  document.addEventListener('visibilitychange', onVisibility)
+  intersection = new IntersectionObserver((entries) => syncLoop(entries.some((entry) => entry.isIntersecting)))
+  intersection.observe(host)
   raf = requestAnimationFrame(loop)
 
-  return () => {
-    stopped = true
-    active = false
-    cancelAnimationFrame(raf)
-    observer.disconnect()
-    window.removeEventListener('pointermove', onMove)
-    document.removeEventListener('visibilitychange', onVis)
-    disposeTree(scene)
-    renderer.dispose()
-    renderer.forceContextLoss()
-    renderer.domElement.remove()
+  if (document.fonts?.ready) {
+    void document.fonts.ready.then(() => {
+      if (stopped) return
+      dash.draw(clock.getElapsedTime())
+      phone.draw(clock.getElapsedTime())
+      bot.draw(clock.getElapsedTime())
+    })
   }
+
+  return release
 }
 
 export function GridField({ onReady = () => undefined }: { onReady?: () => void }) {
@@ -226,9 +560,7 @@ export function GridField({ onReady = () => undefined }: { onReady?: () => void 
   useEffect(() => {
     const node = host.current
     if (!node) return
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const narrow = window.matchMedia('(max-width: 800px)').matches
-    if (reduce || narrow) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       readyRef.current()
       return
     }
@@ -269,34 +601,31 @@ export function GridField({ onReady = () => undefined }: { onReady?: () => void 
             <line key={`h${index}`} x1="40" y1={40 + index * 66} x2="600" y2={40 + index * 66} />
           ))}
         </g>
-        <rect x="108" y="86" width="340" height="236" fill="#132820" stroke="#D4E0D4" />
-        <rect x="128" y="108" width="300" height="156" fill="#101614" stroke="#2A4F40" />
-        <rect x="146" y="126" width="78" height="6" fill="#C8E86A" />
+        <rect x="78" y="78" width="300" height="188" fill="#0E1311" stroke="#CDE66F" />
+        <rect x="96" y="98" width="70" height="8" fill="#CDE66F" />
+        <rect x="96" y="118" width="120" height="6" fill="#8FA29A" />
         {Array.from({ length: 5 }, (_, index) => (
-          <rect
-            key={`k${index}`}
-            x={146 + index * 54}
-            y="284"
-            width="36"
-            height="14"
-            fill={index === 2 ? '#C8E86A' : '#2A4F40'}
-          />
+          <rect key={`bar${index}`} x={96 + index * 28} y={230 - index * 12} width="16" height={18 + index * 12} fill={index === 4 ? '#CDE66F' : '#35574A'} />
         ))}
-        <rect x="470" y="150" width="78" height="128" fill="#1B3A2F" stroke="#B8C9B8" />
-        <rect x="494" y="170" width="12" height="12" fill="#C8E86A" />
-        <text
-          x="108"
-          y="360"
-          fill="#B8C9B8"
-          fontFamily="IBM Plex Mono, ui-monospace, monospace"
-          fontSize="12"
-        >
-          MODULE 240 × 148
-        </text>
+        <rect x="410" y="70" width="92" height="176" rx="12" fill="#0E1311" stroke="#CDE66F" />
+        <rect x="434" y="92" width="44" height="8" fill="#CDE66F" />
+        <rect x="428" y="118" width="56" height="56" rx="28" fill="none" stroke="#CDE66F" />
+        <rect x="120" y="300" width="250" height="96" fill="#16201C" stroke="#2C3F37" />
+        <circle cx="146" cy="326" r="8" fill="#CDE66F" />
+        <rect x="164" y="320" width="90" height="8" fill="#E8EFE9" />
+        <rect x="146" y="348" width="150" height="22" fill="#2C3F37" />
       </svg>
-      <p className="grid-label">
-        <span>Module</span>
-        <span>240 × 148</span>
+      <p className="module-tag" data-k="site">
+        <i />
+        Websites
+      </p>
+      <p className="module-tag" data-k="phone">
+        <i />
+        Mobile apps
+      </p>
+      <p className="module-tag" data-k="bot">
+        <i />
+        Telegram bots
       </p>
     </div>
   )

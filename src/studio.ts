@@ -1,9 +1,10 @@
 export const studioEmail = 'hello@mahber.studio'
 
 export const navLinks = [
-  { href: '#work', label: 'Work' },
-  { href: '#capabilities', label: 'Services' },
-  { href: '#process', label: 'Process' },
+  { href: '#services', label: 'What we do' },
+  { href: '#process', label: 'How we work' },
+  { href: '#why', label: 'Why Mahber' },
+  { href: '#faq', label: 'FAQ' },
 ] as const
 
-export const stack = ['Custom software', 'Websites', 'Operations tools', 'Web apps', 'Integrations'] as const
+export const stack = ['Strategy', 'Design', 'Development', 'Support'] as const

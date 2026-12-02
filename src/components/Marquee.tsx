@@ -1,52 +1,87 @@
-import { useLayoutEffect, useRef } from 'react'
-import { gsap, reducedMotion, ScrollTrigger } from '../motion.ts'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { reducedMotion } from '../motion.ts'
 import { stack } from '../studio.ts'
+
+const speed = 70
 
 export function Marquee() {
   const rail = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
+  const offset = useRef(0)
+  const [copies, setCopies] = useState(2)
+
+  useLayoutEffect(() => {
+    const railEl = rail.current
+    const trackEl = track.current
+    if (!railEl || !trackEl) return
+
+    let active = true
+
+    const fit = () => {
+      if (!active || reducedMotion()) return
+      railEl.classList.add('is-running')
+      const set = trackEl.querySelector<HTMLElement>('.rail-set')
+      const setWidth = set?.getBoundingClientRect().width ?? 0
+      if (!setWidth) return
+      const needed = Math.max(2, Math.ceil((railEl.clientWidth * 2) / setWidth))
+      setCopies((current) => (current === needed ? current : needed))
+    }
+
+    fit()
+    document.fonts?.ready.then(fit)
+    const observer = new ResizeObserver(fit)
+    observer.observe(railEl)
+    return () => {
+      active = false
+      observer.disconnect()
+    }
+  }, [])
 
   useLayoutEffect(() => {
     const railEl = rail.current
     const trackEl = track.current
     if (!railEl || !trackEl || reducedMotion()) return
 
-    railEl.classList.add('is-running')
-    let x = 0
-    let boost = 0
-    const setX = gsap.quickSetter(trackEl, 'x', 'px')
+    const set = trackEl.querySelector<HTMLElement>('.rail-set')
+    if (!set) return
 
-    const tick = () => {
-      const width = trackEl.scrollWidth / 2
-      if (!width) return
-      boost *= 0.9
-      x -= 0.7 + boost
-      if (x <= -width) x += width
-      setX(x)
+    railEl.classList.add('is-running')
+    let loop = set.getBoundingClientRect().width
+    let last = 0
+    let frame = 0
+
+    const tick = (now: number) => {
+      const dt = last ? Math.min((now - last) / 1000, 0.05) : 0
+      last = now
+      if (loop > 0) {
+        offset.current -= speed * dt
+        while (offset.current <= -loop) offset.current += loop
+        trackEl.style.transform = `translate3d(${offset.current}px,0,0)`
+      }
+      frame = requestAnimationFrame(tick)
     }
 
-    gsap.ticker.add(tick)
-    const trigger = ScrollTrigger.create({
-      start: 0,
-      end: 'max',
-      onUpdate: (self) => {
-        boost = Math.min(Math.abs(self.getVelocity()) / 350, 12)
-      },
-    })
+    const measure = () => {
+      const next = set.getBoundingClientRect().width
+      if (next > 0) loop = next
+    }
+
+    frame = requestAnimationFrame(tick)
+    window.addEventListener('resize', measure)
 
     return () => {
-      gsap.ticker.remove(tick)
-      trigger.kill()
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', measure)
       railEl.classList.remove('is-running')
-      gsap.set(trackEl, { clearProps: 'transform' })
+      trackEl.style.transform = ''
     }
-  }, [])
+  }, [copies])
 
   return (
     <div className="rail" ref={rail}>
       <div className="rail-track" ref={track}>
-        {[0, 1].map((copy) => (
-          <div className="rail-set" key={copy} aria-hidden={copy === 1 ? true : undefined}>
+        {Array.from({ length: copies }, (_, copy) => (
+          <div className="rail-set" key={copy} aria-hidden={copy > 0 ? true : undefined}>
             {stack.map((item) => (
               <span key={`${copy}-${item}`}>{item}</span>
             ))}
