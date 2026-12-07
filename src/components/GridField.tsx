@@ -24,7 +24,6 @@ function disposeTree(root: Object3D) {
 function mount(THREE: ThreeModule, host: HTMLDivElement, onFirstFrame: () => void) {
   const lime = '#cde66f'
   const limeHex = 0xcde66f
-  const dark = '#0e1311'
   const mono = '500 15px "IBM Plex Mono", ui-monospace, monospace'
   const display = '500 38px "Space Grotesk", sans-serif'
 
@@ -43,7 +42,8 @@ function mount(THREE: ThreeModule, host: HTMLDivElement, onFirstFrame: () => voi
   const rig = new THREE.Group()
   scene.add(rig)
 
-  scene.add(new THREE.AmbientLight(0x88a398, 0.9))
+  const ambient = new THREE.AmbientLight(0x88a398, 0.9)
+  scene.add(ambient)
   const key = new THREE.DirectionalLight(0xffffff, 0.9)
   key.position.set(3, 6, 6)
   scene.add(key)
@@ -72,6 +72,24 @@ function mount(THREE: ThreeModule, host: HTMLDivElement, onFirstFrame: () => voi
     }
   }
 
+  const screen = {
+    mark: '#cde66f',
+    paper: '#0e1311',
+    panel: '#16201c',
+    ink: '#e8efe9',
+    mute: '#8fa29a',
+    track: '#2c3f37',
+    bar: '#35574a',
+    line: '#26332e',
+    notch: '#000000',
+    button: '#cde66f',
+    buttonText: '#121514',
+  }
+  const chassis: InstanceType<ThreeModule['MeshStandardMaterial']>[] = []
+  const outlines: InstanceType<ThreeModule['LineBasicMaterial']>[] = []
+  const shardMaterials: InstanceType<ThreeModule['MeshBasicMaterial']>[] = []
+  let painted = 0
+
   const round = (context: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, radius: number, fill: string) => {
     context.fillStyle = fill
     context.beginPath()
@@ -80,40 +98,40 @@ function mount(THREE: ThreeModule, host: HTMLDivElement, onFirstFrame: () => voi
   }
 
   const dash = live(1024, 640, (context, w, h, time) => {
-    context.fillStyle = dark
+    context.fillStyle = screen.paper
     context.fillRect(0, 0, w, h)
-    context.fillStyle = '#16201c'
+    context.fillStyle = screen.panel
     context.fillRect(0, 0, w, 52)
-    ;['#3a4d45', '#3a4d45', lime].forEach((color, index) => {
+    ;[screen.track, screen.track, screen.mark].forEach((color, index) => {
       context.fillStyle = color
       context.beginPath()
       context.arc(28 + index * 22, 26, 6, 0, Math.PI * 2)
       context.fill()
     })
-    round(context, 300, 14, 420, 24, 4, dark)
-    context.fillStyle = '#16201c'
+    round(context, 300, 14, 420, 24, 4, screen.paper)
+    context.fillStyle = screen.panel
     context.fillRect(0, 52, 150, h - 52)
     for (let index = 0; index < 6; index += 1) {
       const active = index === Math.floor(time / 2) % 6
-      round(context, 20, 84 + index * 44, active ? 110 : 80 + ((index * 17) % 30), 14, 3, active ? lime : '#2c3f37')
+      round(context, 20, 84 + index * 44, active ? 110 : 80 + ((index * 17) % 30), 14, 3, active ? screen.mark : screen.track)
     }
     const figures = [`$${Math.trunc(48210 + time * 37).toLocaleString()}`, `${1204 + Math.trunc(time * 1.3)}`, '99.98%']
     for (let index = 0; index < 3; index += 1) {
-      round(context, 180 + index * 272, 80, 252, 104, 6, '#16201c')
-      context.fillStyle = '#8fa29a'
+      round(context, 180 + index * 272, 80, 252, 104, 6, screen.panel)
+      context.fillStyle = screen.mute
       context.font = mono
       context.fillText(['REVENUE', 'ORDERS', 'UPTIME'][index], 198 + index * 272, 110)
-      context.fillStyle = index === 0 ? lime : '#e8efe9'
+      context.fillStyle = index === 0 ? screen.mark : screen.ink
       context.font = display
       context.fillText(figures[index], 198 + index * 272, 160)
     }
-    round(context, 180, 208, 520, 380, 6, '#16201c')
+    round(context, 180, 208, 520, 380, 6, screen.panel)
     for (let index = 0; index < 16; index += 1) {
       const amount = 0.25 + 0.75 * (Math.sin(time * 1.4 + index * 0.6) * 0.5 + 0.5)
-      round(context, 206 + index * 30, 560 - amount * 300, 18, amount * 300, 2, index === Math.floor(time * 3) % 16 ? lime : '#35574a')
+      round(context, 206 + index * 30, 560 - amount * 300, 18, amount * 300, 2, index === Math.floor(time * 3) % 16 ? screen.mark : screen.bar)
     }
-    round(context, 724, 208, 276, 380, 6, '#16201c')
-    context.strokeStyle = lime
+    round(context, 724, 208, 276, 380, 6, screen.panel)
+    context.strokeStyle = screen.mark
     context.lineWidth = 3
     context.beginPath()
     for (let index = 0; index <= 40; index += 1) {
@@ -124,40 +142,40 @@ function mount(THREE: ThreeModule, host: HTMLDivElement, onFirstFrame: () => voi
     }
     context.stroke()
     for (let index = 0; index < 4; index += 1) {
-      round(context, 744, 430 + index * 34, 150 + ((index * 53 + time * 20) % 80), 10, 3, '#2c3f37')
+      round(context, 744, 430 + index * 34, 150 + ((index * 53 + time * 20) % 80), 10, 3, screen.track)
     }
   })
 
   const phone = live(400, 800, (context, w, h, time) => {
-    context.fillStyle = dark
+    context.fillStyle = screen.paper
     context.fillRect(0, 0, w, h)
-    round(context, 150, 18, 100, 22, 11, '#000')
-    context.fillStyle = '#e8efe9'
+    round(context, 150, 18, 100, 22, 11, screen.notch)
+    context.fillStyle = screen.ink
     context.font = '500 30px "Space Grotesk", sans-serif'
     context.textAlign = 'left'
     context.fillText('Today', 28, 96)
     context.lineWidth = 14
-    context.strokeStyle = '#26332e'
+    context.strokeStyle = screen.line
     context.beginPath()
     context.arc(200, 230, 70, 0, Math.PI * 2)
     context.stroke()
-    context.strokeStyle = lime
+    context.strokeStyle = screen.mark
     context.beginPath()
     context.arc(200, 230, 70, -1.57, -1.57 + Math.PI * 2 * (0.5 + 0.45 * Math.sin(time * 0.8)))
     context.stroke()
-    context.fillStyle = '#e8efe9'
+    context.fillStyle = screen.ink
     context.font = '500 28px "IBM Plex Mono", ui-monospace, monospace'
     context.textAlign = 'center'
     context.fillText(`${Math.round(50 + 45 * Math.sin(time * 0.8))}%`, 200, 240)
     context.textAlign = 'left'
     for (let index = 0; index < 4; index += 1) {
-      round(context, 28, 350 + index * 72, 344, 58, 8, '#16201c')
-      round(context, 44, 368 + index * 72, 22, 22, 11, index === Math.floor(time / 1.5) % 4 ? lime : '#2c3f37')
-      round(context, 80, 370 + index * 72, 150 - index * 14, 10, 3, '#e8efe9')
-      round(context, 80, 390 + index * 72, 100, 8, 3, '#35574a')
+      round(context, 28, 350 + index * 72, 344, 58, 8, screen.panel)
+      round(context, 44, 368 + index * 72, 22, 22, 11, index === Math.floor(time / 1.5) % 4 ? screen.mark : screen.track)
+      round(context, 80, 370 + index * 72, 150 - index * 14, 10, 3, screen.ink)
+      round(context, 80, 390 + index * 72, 100, 8, 3, screen.bar)
     }
-    round(context, 28, 680, 344, 64, 10, lime)
-    context.fillStyle = '#121514'
+    round(context, 28, 680, 344, 64, 10, screen.button)
+    context.fillStyle = screen.buttonText
     context.font = '500 20px "Space Grotesk", sans-serif'
     context.textAlign = 'center'
     context.fillText('Confirm booking', 200, 720)
@@ -165,43 +183,43 @@ function mount(THREE: ThreeModule, host: HTMLDivElement, onFirstFrame: () => voi
   })
 
   const bot = live(640, 378, (context, w, h, time) => {
-    context.fillStyle = dark
+    context.fillStyle = screen.paper
     context.fillRect(0, 0, w, h)
-    context.fillStyle = '#16201c'
+    context.fillStyle = screen.panel
     context.fillRect(0, 0, w, 56)
-    context.fillStyle = lime
+    context.fillStyle = screen.mark
     context.beginPath()
     context.arc(36, 28, 14, 0, Math.PI * 2)
     context.fill()
-    context.fillStyle = '#e8efe9'
+    context.fillStyle = screen.ink
     context.font = '500 18px "Space Grotesk", sans-serif'
     context.textAlign = 'left'
     context.fillText('Mahber Bot', 62, 34)
     const cycle = time % 8
-    round(context, 330, 76, 280, 46, 10, '#2c3f37')
-    context.fillStyle = '#e8efe9'
+    round(context, 330, 76, 280, 46, 10, screen.track)
+    context.fillStyle = screen.ink
     context.font = '16px "Space Grotesk", sans-serif'
     context.fillText('Book a table for two', 348, 105)
     if (cycle > 1) {
-      round(context, 30, 142, 340, 46, 10, '#16201c')
-      context.fillStyle = '#e8efe9'
+      round(context, 30, 142, 340, 46, 10, screen.panel)
+      context.fillStyle = screen.ink
       context.fillText('Sure. What time works?', 48, 171)
     }
     if (cycle > 2.5) {
-      round(context, 440, 208, 170, 46, 10, '#2c3f37')
-      context.fillStyle = '#e8efe9'
+      round(context, 440, 208, 170, 46, 10, screen.track)
+      context.fillStyle = screen.ink
       context.fillText('7:30 tonight', 458, 237)
     }
     if (cycle > 4) {
-      round(context, 30, 274, 400, 64, 10, '#16201c')
-      context.fillStyle = lime
+      round(context, 30, 274, 400, 64, 10, screen.panel)
+      context.fillStyle = screen.mark
       context.fillText('Confirmed', 48, 302)
-      context.fillStyle = '#8fa29a'
+      context.fillStyle = screen.mute
       context.fillText('Table 4 · 7:30 PM', 48, 324)
     } else if ((cycle > 1 && cycle <= 2.5) || (cycle > 2.5 && cycle <= 4)) {
-      round(context, 30, 274, 84, 40, 10, '#16201c')
+      round(context, 30, 274, 84, 40, 10, screen.panel)
       for (let index = 0; index < 3; index += 1) {
-        context.fillStyle = Math.floor(time * 4) % 3 === index ? lime : '#35574a'
+        context.fillStyle = Math.floor(time * 4) % 3 === index ? screen.mark : screen.bar
         context.beginPath()
         context.arc(54 + index * 18, 294, 4, 0, Math.PI * 2)
         context.fill()
@@ -211,12 +229,12 @@ function mount(THREE: ThreeModule, host: HTMLDivElement, onFirstFrame: () => voi
 
   const faceBox = (width: number, height: number, depth: number, screen: { texture: InstanceType<ThreeModule['CanvasTexture']> }) => {
     const side = new THREE.MeshStandardMaterial({ color: 0x223630, roughness: 0.55, metalness: 0.3 })
+    chassis.push(side)
     const front = new THREE.MeshBasicMaterial({ map: screen.texture })
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), [side, side, side, side, front, side])
-    const edges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(mesh.geometry),
-      new THREE.LineBasicMaterial({ color: limeHex, transparent: true, opacity: 0.35 }),
-    )
+    const edgeMaterial = new THREE.LineBasicMaterial({ color: limeHex, transparent: true, opacity: 0.35 })
+    outlines.push(edgeMaterial)
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), edgeMaterial)
     mesh.add(edges)
     return mesh
   }
@@ -261,16 +279,75 @@ function mount(THREE: ThreeModule, host: HTMLDivElement, onFirstFrame: () => voi
   const points = new THREE.Points(pointGeometry, pointMaterial)
   rig.add(points)
 
+  const paintGrid = (helper: InstanceType<ThreeModule['GridHelper']>, color1: number, color2: number) => {
+    const colors = helper.geometry.getAttribute('color')
+    const first = new THREE.Color(color1)
+    const rest = new THREE.Color(color2)
+    const divisions = 40
+    const center = divisions / 2
+    let vertex = 0
+    for (let index = 0; index <= divisions; index += 1) {
+      const color = index === center ? first : rest
+      for (let corner = 0; corner < 4; corner += 1) {
+        colors.setXYZ(vertex, color.r, color.g, color.b)
+        vertex += 1
+      }
+    }
+    colors.needsUpdate = true
+  }
+
+  const applySceneTheme = () => {
+    const light = document.documentElement.dataset.theme === 'light'
+    screen.mark = light ? '#3f5a12' : '#cde66f'
+    screen.paper = light ? '#ffffff' : '#0e1311'
+    screen.panel = light ? '#eef3ef' : '#16201c'
+    screen.ink = light ? '#14241c' : '#e8efe9'
+    screen.mute = light ? '#5c7268' : '#8fa29a'
+    screen.track = light ? '#d5e3da' : '#2c3f37'
+    screen.bar = light ? '#b7c9bf' : '#35574a'
+    screen.line = light ? '#8eaa9e' : '#26332e'
+    screen.notch = light ? '#14241c' : '#000000'
+    screen.button = light ? '#c6e15c' : '#cde66f'
+    screen.buttonText = light ? '#14241c' : '#121514'
+    const fog = scene.fog as InstanceType<ThreeModule['Fog']>
+    fog.color.set(light ? 0xf4f7f3 : 0x121514)
+    paintGrid(floor, light ? 0x9bb5a8 : 0x2f4a40, light ? 0xd7e4dc : 0x1c2824)
+    paintGrid(wall, light ? 0xc3d4cb : 0x1f2d27, light ? 0xe7efea : 0x18221e)
+    ambient.color.set(light ? 0xfffaf2 : 0x88a398)
+    ambient.intensity = light ? 1.4 : 0.9
+    key.intensity = light ? 1.2 : 0.9
+    glow.color.set(light ? 0xd4ee74 : limeHex)
+    glow.intensity = light ? 0.55 : 1.6
+    pointMaterial.color.set(light ? 0x5f7a18 : limeHex)
+    pointMaterial.opacity = light ? 0.45 : 0.55
+    chassis.forEach((material) => {
+      material.color.set(light ? 0xa9c0b4 : 0x223630)
+      material.roughness = light ? 0.45 : 0.55
+      material.metalness = light ? 0.12 : 0.3
+    })
+    outlines.forEach((material) => {
+      material.color.set(light ? 0x3f5a12 : limeHex)
+      material.opacity = light ? 0.8 : 0.35
+    })
+    shardMaterials.forEach((material) => material.color.set(light ? 0x5f7a18 : limeHex))
+    dash.draw(painted)
+    phone.draw(painted)
+    bot.draw(painted)
+  }
+
   const shards = [0, 1, 2, 3, 4, 5].map((index) => {
     const geometry = index % 2 ? new THREE.OctahedronGeometry(0.16) : new THREE.BoxGeometry(0.24, 0.24, 0.24)
-    const shard = new THREE.Mesh(
-      geometry,
-      new THREE.MeshBasicMaterial({ color: limeHex, wireframe: true, transparent: true, opacity: 0.8 }),
-    )
+    const material = new THREE.MeshBasicMaterial({ color: limeHex, wireframe: true, transparent: true, opacity: 0.8 })
+    shardMaterials.push(material)
+    const shard = new THREE.Mesh(geometry, material)
     shard.userData = { radius: 3.4 + index * 0.35, speed: 0.25 + index * 0.07, phase: index * 1.1, y: -1 + index * 0.5 }
     rig.add(shard)
     return shard
   })
+
+  applySceneTheme()
+  let themeObserver: MutationObserver | null = new MutationObserver(applySceneTheme)
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
 
   const layout = () => {
     const width = host.clientWidth
@@ -439,6 +516,7 @@ function mount(THREE: ThreeModule, host: HTMLDivElement, onFirstFrame: () => voi
   const spreadYaw = [0.5, -0.4, 0.5]
   const draw = () => {
     const time = clock.getElapsedTime()
+    painted = time
     if (time - lastPaint > 1 / 24) {
       dash.draw(time)
       phone.draw(time)
@@ -479,6 +557,7 @@ function mount(THREE: ThreeModule, host: HTMLDivElement, onFirstFrame: () => voi
     active = false
     cancelAnimationFrame(raf)
     scrollTrigger.kill()
+    themeObserver?.disconnect()
     observer.disconnect()
     window.removeEventListener('pointermove', onMove)
     document.removeEventListener('visibilitychange', onVisibility)
